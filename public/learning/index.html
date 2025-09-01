@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>RWL Library</title>
+  <style>
+    body{font-family:sans-serif;max-width:900px;margin:24px auto;line-height:1.6}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .card{border:1px solid #ddd;border-radius:10px;padding:12px;cursor:pointer}
+    .card:hover{background:#fafafa}
+    .muted{color:#666;font-size:0.9em}
+    .player{margin-top:20px;border-top:1px solid #eee;padding-top:16px}
+    .line{padding:6px;border-radius:6px;cursor:pointer}
+    .line.active{background:#eef}
+    .controls{margin:12px 0}
+  </style>
+</head>
+<body>
+  <h2>Reading while Listening — Library</h2>
+  <p class="muted">Select an item to load the player below.</p>
+
+  <div id="list" class="grid"></div>
+
+  <div class="player" id="player" style="display:none">
+    <h3 id="title"></h3>
+    <div class="muted" id="meta"></div>
+    <audio id="audio" controls preload="auto"></audio>
+    <div class="controls">
+      Speed:
+      <button onclick="setRate(0.9)">0.9x</button>
+      <button onclick="setRate(1.0)">1.0x</button>
+      <button onclick="setRate(1.1)">1.1x</button>
+    </div>
+    <div id="script"></div>
+  </div>
+
+  <script>
+    // Item list (extend with new items as needed)
+    const ITEMS = [
+      { id: "apples", label: "Buying Apples at the Market" },
+      { id: "office", label: "A Busy Day at the Office" }
+    ];
+
+    const listDiv = document.getElementById('list');
+    const player = document.getElementById('player');
+    const titleEl = document.getElementById('title');
+    const metaEl = document.getElementById('meta');
+    const audio = document.getElementById('audio');
+    const scriptDiv = document.getElementById('script');
+    let cues = [];
+
+    // Render cards for items
+    (async function renderList(){
+      for (const it of ITEMS) {
+        const meta = await fetch(`items/${it.id}/meta.json`).then(r=>r.json()).catch(()=>({}));
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <b>${meta.title || it.label}</b><br/>
+          <span class="muted">CEFR: ${meta.cefr || '-'} · WPM: ${meta.wpm || '-'} · ${meta.tags? meta.tags.join(', ') : ''}</span>
+        `;
+        card.onclick = ()=> loadItem(it.id);
+        listDiv.appendChild(card);
+      }
+    })();
+
+    // Load a selected item
+    async function loadItem(id){
+      player.style.display = 'block';
+      const meta = await fetch(`items/${id}/meta.json`).then(r=>r.json()).catch(()=>({}));
+      titleEl.textContent = meta.title || id;
+      metaEl.textContent = `CEFR ${meta.cefr || '-'} · WPM ${meta.wpm || '-'} · Duration ${meta.duration_sec || '?'}s`;
+
+      audio.innerHTML = '';
+      const src = document.createElement('source');
+      src.src = `items/${id}/audio.mp3`;
+      src.type = 'audio/mpeg';
+      audio.appendChild(src);
+
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.srclang = 'en';
+      track.default = true;
+      track.src = `items/${id}/script.vtt`;
+      audio.appendChild(track);
+
+      audio.load();
+
+      track.addEventListener('load', () => {
+        const t = track.track;
+        t.mode = 'hidden';
+        cues = Array.from(t.cues || []);
+        renderCues(cues);
+        audio.removeEventListener('timeupdate', highlightActive);
+        audio.addEventListener('timeupdate', highlightActive);
+      }, { once:true });
+    }
+
+    function renderCues(cues){
+      scriptDiv.innerHTML = '';
+      cues.forEach((c,i) => {
+        const div = document.createElement('div');
+        div.className = 'line';
+        div.textContent = c.text;
+        div.onclick = () => { audio.currentTime = c.startTime; audio.play(); }
+        scriptDiv.appendChild(div);
+      });
+    }
+
+    function highlightActive(){
+      const t = audio.currentTime;
+      const idx = cues.findIndex(c => t >= c.startTime && t < c.endTime);
+      Array.from(scriptDiv.children).forEach((el,i) => {
+        el.classList.toggle('active', i === idx);
+      });
+    }
+
+    function setRate(r){ audio.playbackRate = r; }
+  </script>
+</body>
+</html>

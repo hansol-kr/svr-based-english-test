@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Diagnostic — Word Reading Fluency</title>
+  <style>
+    body{font-family:sans-serif;max-width:700px;margin:24px auto;line-height:1.6}
+    .word{font-size:2em;margin:20px;text-align:center}
+    .hidden{display:none}
+    button{cursor:pointer}
+  </style>
+</head>
+<body>
+  <h2>Word Reading Fluency</h2>
+  <p>Read each word aloud as it appears. Click <b>Next</b> to advance. The test ends after 30 seconds.</p>
+  <button id="startBtn">Start</button>
+
+  <div id="testArea" class="hidden">
+    <div id="word" class="word"></div>
+    <button id="nextBtn">Next</button>
+    <p><b>Elapsed time:</b> <span id="timer">0</span> s</p>
+  </div>
+
+  <div id="result" class="hidden"></div>
+
+  <script>
+    const words = ["apple","market","orange","teacher","school","computer","language","window","doctor","friend"];
+    let idx=0, count=0, timer=0, interval;
+
+    const startBtn=document.getElementById("startBtn");
+    const testArea=document.getElementById("testArea");
+    const wordDiv=document.getElementById("word");
+    const nextBtn=document.getElementById("nextBtn");
+    const timerSpan=document.getElementById("timer");
+    const resultDiv=document.getElementById("result");
+
+    startBtn.onclick=()=>{
+      startBtn.classList.add("hidden");
+      testArea.classList.remove("hidden");
+      idx=0; count=0; timer=0;
+      wordDiv.textContent=words[idx];
+      interval=setInterval(()=>{
+        timer++;
+        timerSpan.textContent=timer;
+        if(timer>=30){ endTest(); }
+      },1000);
+    };
+
+    nextBtn.onclick=()=>{
+      count++;
+      idx=(idx+1)%words.length;
+      wordDiv.textContent=words[idx];
+    };
+
+    function endTest(){
+      clearInterval(interval);
+      testArea.classList.add("hidden");
+      resultDiv.classList.remove("hidden");
+      resultDiv.innerHTML=`<h3>Test completed</h3><p>You read <b>${count}</b> words in 30 seconds.</p>`;
+    }
+  </script>
+</body>
+</html>

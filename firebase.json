@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "public": "public",
+    "headers": [
+      {
+        "source": "**/*.vtt",
+        "headers": [{ "key": "Content-Type", "value": "text/vtt; charset=utf-8" }]
+      }
+    ]
+  }
+}
